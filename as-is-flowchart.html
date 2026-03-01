@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AS-IS 業務フローチャート</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: #f9f7f4;
+      color: #3d3530;
+      line-height: 1.6;
+      padding: 32px 20px 80px;
+    }
+
+    .page-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .page-header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .page-header p {
+      font-size: 13px;
+      color: #9b9490;
+    }
+
+    /* ── Swim Lane Container ── */
+    .chart {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* ── Lane Headers ── */
+    .lane-headers {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 4px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 8px 0;
+      background: #f9f7f4;
+    }
+
+    .lane-label {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 0;
+      border-radius: 10px;
+      color: #fff;
+    }
+    .lane-label--inf { background: #8db5a0; }
+    .lane-label--op  { background: #c4a882; }
+    .lane-label--cli { background: #9aafd4; }
+
+    /* ── Phase Section ── */
+    .phase {
+      position: relative;
+      margin-bottom: 4px;
+    }
+
+    .phase-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      margin-bottom: 4px;
+    }
+
+    .phase--0 .phase-bar { background: #ede7e0; }
+    .phase--1 .phase-bar { background: #f0e8de; }
+    .phase--2 .phase-bar { background: #f2e6d6; }
+    .phase--3 .phase-bar { background: #dfeee5; }
+    .phase--4 .phase-bar { background: #dfe8f0; }
+    .phase--5 .phase-bar { background: #dde4f2; }
+    .phase--6 .phase-bar { background: #e6dff0; }
+
+    .phase-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+    }
+    .phase--0 .phase-num { background: #b8a08a; }
+    .phase--1 .phase-num { background: #c4a882; }
+    .phase--2 .phase-num { background: #d4a87a; }
+    .phase--3 .phase-num { background: #8db5a0; }
+    .phase--4 .phase-num { background: #a0b8c8; }
+    .phase--5 .phase-num { background: #9aafd4; }
+    .phase--6 .phase-num { background: #b0a0c8; }
+
+    .phase-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #3d3530;
+    }
+
+    /* ── Row: a single step ── */
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      min-height: 60px;
+      position: relative;
+    }
+
+    /* vertical guide lines behind boxes */
+    .row::before,
+    .row::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 1px;
+      background: #e8e2dc;
+      z-index: 0;
+    }
+    .row::before { left: calc(100% / 3); }
+    .row::after  { left: calc(200% / 3); }
+
+    .cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Flow Box ── */
+    .box {
+      background: #fff;
+      border-radius: 10px;
+      padding: 10px 14px;
+      width: 100%;
+      text-align: center;
+      border: 1.5px solid #ebe6e1;
+      position: relative;
+      transition: box-shadow 0.2s;
+    }
+    .box:hover {
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    }
+
+    .box-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #3d3530;
+      margin-bottom: 2px;
+    }
+
+    .box-tool {
+      font-size: 10.5px;
+      color: #a09890;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .tool-tag {
+      background: #f5f1ec;
+      padding: 1px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      color: #8a8078;
+      white-space: nowrap;
+    }
+
+    /* Actor-colored left border */
+    .box--inf { border-left: 3px solid #8db5a0; }
+    .box--op  { border-left: 3px solid #c4a882; }
+    .box--cli { border-left: 3px solid #9aafd4; }
+
+    /* ── Decision diamond ── */
+    .diamond-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+
+    .diamond {
+      width: 100%;
+      background: #fff8f0;
+      border: 1.5px solid #e0c9a8;
+      border-radius: 10px;
+      padding: 8px 12px;
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #9a7d5e;
+    }
+
+    .diamond-results {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 10.5px;
+    }
+
+    .result-yes {
+      background: #e8f5ed;
+      color: #5e8a6e;
+      padding: 2px 10px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .result-no {
+      background: #fce8e8;
+      color: #b06060;
+      padding: 2px 10px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* ── Arrows ── */
+    .arrow-down {
+      display: flex;
+      justify-content: center;
+      padding: 2px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .arrow-down svg {
+      display: block;
+    }
+
+    /* Horizontal arrow row */
+    .arrow-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      min-height: 28px;
+      position: relative;
+    }
+    .arrow-row::before,
+    .arrow-row::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 1px;
+      background: #e8e2dc;
+      z-index: 0;
+    }
+    .arrow-row::before { left: calc(100% / 3); }
+    .arrow-row::after  { left: calc(200% / 3); }
+
+    .arrow-h {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+    }
+
+    .arrow-h svg { display: block; }
+
+    /* Spanning 2 columns */
+    .span-op-cli {
+      grid-column: 2 / 4;
+    }
+    .span-inf-op {
+      grid-column: 1 / 3;
+    }
+    .span-all {
+      grid-column: 1 / 4;
+    }
+
+    /* ── Note ── */
+    .note-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      position: relative;
+    }
+    .note-row::before,
+    .note-row::after {
+      content: "";
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 1px;
+      background: #e8e2dc;
+      z-index: 0;
+    }
+    .note-row::before { left: calc(100% / 3); }
+    .note-row::after  { left: calc(200% / 3); }
+
+    .note {
+      font-size: 10.5px;
+      color: #b0a8a0;
+      text-align: center;
+      padding: 2px 8px 6px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ── Loopback indicator ── */
+    .loop-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 4px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .loop-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #c47a6a;
+      background: #fceaea;
+      padding: 3px 12px;
+      border-radius: 20px;
+      border: 1px dashed #e0a8a0;
+    }
+
+    /* ── Phase connector ── */
+    .phase-gap {
+      height: 8px;
+    }
+
+    /* ── Issues ── */
+    .issues {
+      margin-top: 48px;
+      max-width: 960px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .issues h2 {
+      text-align: center;
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: #3d3530;
+    }
+
+    .issues-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .issue-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1px solid #ebe6e1;
+    }
+
+    .issue-card .icon { font-size: 18px; margin-bottom: 6px; }
+    .issue-card .label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #c47a6a;
+      margin-bottom: 4px;
+    }
+    .issue-card .desc {
+      font-size: 11.5px;
+      color: #8a8480;
+      line-height: 1.6;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 700px) {
+      body { padding: 20px 8px 60px; }
+      .lane-label { font-size: 11px; padding: 8px 0; }
+      .box { padding: 8px 8px; }
+      .box-title { font-size: 11px; }
+      .tool-tag { font-size: 9px; }
+      .phase-title { font-size: 12px; }
+      .issues-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>AS-IS 業務フローチャート</h1>
+  <p>PR案件マッチング ─ 現在の業務の流れ</p>
+</header>
+
+<div class="chart">
+
+  <!-- Lane Headers -->
+  <div class="lane-headers">
+    <div class="lane-label lane-label--inf">インフルエンサー</div>
+    <div class="lane-label lane-label--op">運営</div>
+    <div class="lane-label lane-label--cli">クライアント（企業）</div>
+  </div>
+
+  <!-- ===== Phase 1 ===== -->
+  <div class="phase phase--1">
+    <div class="phase-bar">
+      <div class="phase-num">1</div>
+      <div class="phase-title">案件の獲得</div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">営業活動で案件を獲得</div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 4 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">案件情報を登録・管理</div>
+          <div class="box-tool"><span class="tool-tag">スプレッドシート</span></div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 5 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">企業と案件詳細をすり合わせ</div>
+          <div class="box-tool">
+            <span class="tool-tag">Chatwork</span>
+            <span class="tool-tag">メール</span>
+          </div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="box box--cli">
+          <div class="box-title">案件内容を共有</div>
+          <div class="box-tool"><span class="tool-tag">Chatwork</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-gap"></div>
+
+  <!-- ===== Phase 2 ===== -->
+  <div class="phase phase--2">
+    <div class="phase-bar">
+      <div class="phase-num">2</div>
+      <div class="phase-title">募集とマッチング</div>
+    </div>
+
+    <!-- Step 6 & 7 parallel -->
+    <div class="row">
+      <div class="cell">
+        <div class="box box--inf">
+          <div class="box-title">案件に応募</div>
+          <div class="box-tool"><span class="tool-tag">Discord</span></div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">Discord告知 ＋ 指名スカウト</div>
+          <div class="box-tool">
+            <span class="tool-tag">Discord</span>
+            <span class="tool-tag">LINE</span>
+          </div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 8 -->
+    <div class="arrow-row">
+      <div class="cell"></div>
+      <div class="arrow-h span-op-cli">
+        <svg width="100%" height="28" preserveAspectRatio="none">
+          <defs>
+            <marker id="ah2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#c4a882"/></marker>
+            <marker id="ah-l" markerWidth="8" markerHeight="6" refX="0" refY="3" orient="auto"><path d="M8,0 L0,3 L8,6" fill="#c4a882"/></marker>
+          </defs>
+          <line x1="25%" y1="14" x2="75%" y2="14" stroke="#c4a882" stroke-width="1.5" marker-end="url(#ah2)"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">候補者リストを企業に提示</div>
+          <div class="box-tool"><span class="tool-tag">Chatwork</span></div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="box box--cli">
+          <div class="box-title">候補者を確認・承認</div>
+          <div class="box-tool"><span class="tool-tag">Chatwork</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="note-row">
+      <div class="cell"></div>
+      <div class="note" style="grid-column: 2/4;">マッチング成立</div>
+    </div>
+  </div>
+
+  <div class="phase-gap"></div>
+
+  <!-- ===== Phase 3 ===== -->
+  <div class="phase phase--3">
+    <div class="phase-bar">
+      <div class="phase-num">3</div>
+      <div class="phase-title">商品の発送と受け取り</div>
+    </div>
+
+    <!-- Step 10-11 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">住所をフォームで回収</div>
+          <div class="box-tool"><span class="tool-tag">Googleフォーム</span></div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">住所一覧を企業に共有</div>
+          <div class="box-tool"><span class="tool-tag">スプレッドシート</span></div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="box box--cli">
+          <div class="box-title">商品を発送</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 13 -->
+    <div class="row">
+      <div class="cell">
+        <div class="box box--inf">
+          <div class="box-title">受取を報告</div>
+          <div class="box-tool"><span class="tool-tag">LINE</span></div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">受取完了を企業に報告</div>
+          <div class="box-tool">
+            <span class="tool-tag">Chatwork</span>
+            <span class="tool-tag">メール</span>
+          </div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="note-row">
+      <div class="note" style="grid-column: 1/4;">※ 連絡媒体はクライアントにより異なる</div>
+    </div>
+  </div>
+
+  <div class="phase-gap"></div>
+
+  <!-- ===== Phase 4 ===== -->
+  <div class="phase phase--4">
+    <div class="phase-bar">
+      <div class="phase-num">4</div>
+      <div class="phase-title">PR投稿の下書きチェックと実施</div>
+    </div>
+
+    <!-- Step 15 -->
+    <div class="row">
+      <div class="cell">
+        <div class="box box--inf">
+          <div class="box-title">下書きをGoogleドライブに格納 → LINEで報告</div>
+          <div class="box-tool">
+            <span class="tool-tag">Googleドライブ</span>
+            <span class="tool-tag">LINE</span>
+          </div>
+        </div>
+      </div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+    </div>
+
+    <!-- arrow inf → op -->
+    <div class="arrow-row">
+      <div class="arrow-h span-inf-op">
+        <svg width="100%" height="28" preserveAspectRatio="none">
+          <line x1="25%" y1="14" x2="75%" y2="14" stroke="#c4a882" stroke-width="1.5" marker-end="url(#ah2)"/>
+        </svg>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <!-- Step 16 : check -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="diamond-wrap">
+          <div class="diamond">運営が内容をチェック</div>
+          <div class="diamond-results">
+            <span class="result-yes">OK → 次へ</span>
+            <span class="result-no">NG → 再提出</span>
+          </div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="loop-indicator">
+      <span class="loop-badge">修正が必要な場合はインフルエンサーに差し戻し</span>
+    </div>
+
+    <!-- Step 17 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">全員分の下書きが揃うまで待機</div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+    <div class="note-row">
+      <div class="note" style="grid-column: 1/4;">※ 1案件に複数人アサインの場合、全員の提出を手動で追跡</div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 18 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">全員分をまとめて企業に提出</div>
+          <div class="box-tool"><span class="tool-tag">Chatwork</span></div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="diamond-wrap">
+          <div class="diamond">企業が最終審査</div>
+          <div class="diamond-results">
+            <span class="result-yes">承認</span>
+            <span class="result-no">修正依頼</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="loop-indicator">
+      <span class="loop-badge">修正指示 → 運営経由でインフルエンサーに差し戻し</span>
+    </div>
+
+    <!-- Step 20 -->
+    <div class="row">
+      <div class="cell">
+        <div class="box box--inf">
+          <div class="box-title">SNSに投稿</div>
+        </div>
+      </div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+    </div>
+  </div>
+
+  <div class="phase-gap"></div>
+
+  <!-- ===== Phase 5 ===== -->
+  <div class="phase phase--5">
+    <div class="phase-bar">
+      <div class="phase-num">5</div>
+      <div class="phase-title">インサイト回収と成果報告</div>
+    </div>
+
+    <!-- Step 21 -->
+    <div class="row">
+      <div class="cell">
+        <div class="box box--inf">
+          <div class="box-title">インサイトのスクショをGoogleドライブに格納 → LINE報告</div>
+          <div class="box-tool">
+            <span class="tool-tag">Googleドライブ</span>
+            <span class="tool-tag">LINE</span>
+          </div>
+        </div>
+      </div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="arrow-row">
+      <div class="arrow-h span-inf-op">
+        <svg width="100%" height="28" preserveAspectRatio="none">
+          <line x1="25%" y1="14" x2="75%" y2="14" stroke="#c4a882" stroke-width="1.5" marker-end="url(#ah2)"/>
+        </svg>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <!-- Step 22 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">数値をスプレッドシートに手動転記</div>
+          <div class="box-tool"><span class="tool-tag">スプレッドシート</span></div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="note-row">
+      <div class="note" style="grid-column:2;">※ 手作業のため転記ミスのリスクあり</div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 23 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">Canvaでレポート作成</div>
+          <div class="box-tool"><span class="tool-tag">Canva</span></div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 24 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">レポートを企業に提出</div>
+          <div class="box-tool"><span class="tool-tag">Chatwork</span></div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="box box--cli">
+          <div class="box-title">成果を確認 → 検収完了</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="phase-gap"></div>
+
+  <!-- ===== Phase 6 ===== -->
+  <div class="phase phase--6">
+    <div class="phase-bar">
+      <div class="phase-num">6</div>
+      <div class="phase-title">請求と支払い</div>
+    </div>
+
+    <!-- Step 25 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">企業へ請求書を送付</div>
+          <div class="box-tool">
+            <span class="tool-tag">請求ツール</span>
+            <span class="tool-tag">メール</span>
+          </div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="box box--cli">
+          <div class="box-title">銀行振込で支払い</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 26 -->
+    <div class="row">
+      <div class="cell"></div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">入金を手動で確認</div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="arrow-down"><svg width="24" height="20"><path d="M12 0 V14 M7 10 L12 16 L17 10" stroke="#c4a882" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+
+    <!-- Step 27 -->
+    <div class="row">
+      <div class="cell">
+        <div class="box box--inf">
+          <div class="box-title">運営に請求書を送付</div>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="box box--op">
+          <div class="box-title">報酬を銀行振込で手動送金</div>
+        </div>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <!-- arrow op → inf -->
+    <div class="arrow-row">
+      <div class="arrow-h span-inf-op">
+        <svg width="100%" height="28" preserveAspectRatio="none">
+          <line x1="75%" y1="14" x2="25%" y2="14" stroke="#c4a882" stroke-width="1.5" marker-end="url(#ah-l)"/>
+        </svg>
+      </div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="note-row">
+      <div class="note" style="grid-column: 1/4;">※ 振込作業を1件ずつ手動で実施</div>
+    </div>
+  </div>
+
+</div><!-- .chart -->
+
+<!-- ====== Issues ====== -->
+<div class="issues">
+  <h2>現状の課題</h2>
+  <div class="issues-grid">
+    <div class="issue-card">
+      <div class="icon">&#x1F4C2;</div>
+      <div class="label">情報の散在</div>
+      <div class="desc">9つ以上のツールに情報が分散し、全体像の把握が困難</div>
+    </div>
+    <div class="issue-card">
+      <div class="icon">&#x1F504;</div>
+      <div class="label">ステータス管理が煩雑</div>
+      <div class="desc">報告がLINE・Chatwork・メールに分散し、転記漏れのリスクが高い</div>
+    </div>
+    <div class="issue-card">
+      <div class="icon">&#x270D;&#xFE0F;</div>
+      <div class="label">手作業が多い</div>
+      <div class="desc">インサイト転記・レポート作成・請求・振込など手動工程が多い</div>
+    </div>
+    <div class="issue-card">
+      <div class="icon">&#x1F4AC;</div>
+      <div class="label">コミュニケーション分散</div>
+      <div class="desc">LINEオープンチャットで会話が散らばり、案件単位の追跡が困難</div>
+    </div>
+    <div class="issue-card">
+      <div class="icon">&#x1F4C8;</div>
+      <div class="label">スケールしにくい</div>
+      <div class="desc">案件数・インフルエンサー数の増加に手動運用では限界がある</div>
+    </div>
+    <div class="issue-card">
+      <div class="icon">&#x1F512;</div>
+      <div class="label">セキュリティリスク</div>
+      <div class="desc">住所・口座情報がスプレッドシートで管理され、アクセス制御が不十分</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

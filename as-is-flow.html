@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AS-IS 業務フロー - PR案件マッチング</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+      background: #faf8f5;
+      color: #3d3530;
+      line-height: 1.7;
+      padding: 40px 20px 80px;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .page-header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .page-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #3d3530;
+      margin-bottom: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    .page-header p {
+      font-size: 13px;
+      color: #9b9490;
+    }
+
+    /* ── Legend ── */
+    .legend {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 40px;
+      padding: 16px 24px;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #ebe6e1;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #6b6460;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .legend-dot.op { background: #c4a882; }
+    .legend-dot.inf { background: #8db5a0; }
+    .legend-dot.cli { background: #9aafd4; }
+
+    /* ── Phase ── */
+    .phase {
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .phase-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .phase-number {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .phase-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #3d3530;
+    }
+
+    /* Phase colors */
+    .phase--0 .phase-number { background: #b8a08a; }
+    .phase--1 .phase-number { background: #c4a882; }
+    .phase--2 .phase-number { background: #d4a87a; }
+    .phase--3 .phase-number { background: #8db5a0; }
+    .phase--4 .phase-number { background: #a0b8c8; }
+    .phase--5 .phase-number { background: #9aafd4; }
+    .phase--6 .phase-number { background: #b0a0c8; }
+
+    /* ── Flow Card ── */
+    .flow-area {
+      padding-left: 18px;
+      border-left: 2px solid #e8e2dc;
+      margin-left: 17px;
+    }
+
+    .flow-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      border: 1px solid #ebe6e1;
+      position: relative;
+      transition: box-shadow 0.2s;
+    }
+
+    .flow-card:hover {
+      box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    }
+
+    .flow-card::before {
+      content: "";
+      position: absolute;
+      left: -27px;
+      top: 20px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #e8e2dc;
+      background: #faf8f5;
+    }
+
+    .flow-card::after {
+      content: "";
+      position: absolute;
+      left: -15px;
+      top: 25px;
+      width: 15px;
+      height: 2px;
+      background: #e8e2dc;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-step {
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background: #c4a882;
+      border-radius: 4px;
+      padding: 1px 8px;
+      flex-shrink: 0;
+    }
+
+    .card-actor {
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 20px;
+      padding: 2px 10px;
+      flex-shrink: 0;
+    }
+
+    .actor-op {
+      background: #f5ede4;
+      color: #9a7d5e;
+    }
+
+    .actor-inf {
+      background: #e4f0e9;
+      color: #5e8a6e;
+    }
+
+    .actor-cli {
+      background: #e4ecf5;
+      color: #5e7a9a;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #3d3530;
+      margin-bottom: 4px;
+    }
+
+    .card-desc {
+      font-size: 12.5px;
+      color: #8a8480;
+      line-height: 1.6;
+    }
+
+    .card-tool {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #a09890;
+      background: #f7f4f0;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .card-tool + .card-tool {
+      margin-left: 4px;
+    }
+
+    .card-note {
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: #b0a8a0;
+      padding-left: 12px;
+      border-left: 2px solid #ebe6e1;
+    }
+
+    /* ── Phase Connector ── */
+    .phase-connector {
+      display: flex;
+      justify-content: center;
+      padding: 8px 0;
+    }
+
+    .phase-connector svg {
+      display: block;
+    }
+
+    /* ── Issues Section ── */
+    .issues-section {
+      margin-top: 48px;
+    }
+
+    .issues-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #3d3530;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .issues-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+
+    .issue-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px 18px;
+      border: 1px solid #ebe6e1;
+    }
+
+    .issue-icon {
+      font-size: 20px;
+      margin-bottom: 8px;
+    }
+
+    .issue-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: #c47a6a;
+      margin-bottom: 4px;
+    }
+
+    .issue-desc {
+      font-size: 12px;
+      color: #8a8480;
+      line-height: 1.6;
+    }
+
+    /* ── Tools Overview ── */
+    .tools-section {
+      margin-bottom: 40px;
+    }
+
+    .tools-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: #3d3530;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .tools-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .tool-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid #ebe6e1;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 12px;
+      color: #6b6460;
+    }
+
+    .tool-chip-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #c4a882;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 600px) {
+      body { padding: 24px 12px 60px; }
+      .page-header h1 { font-size: 18px; }
+      .legend { gap: 12px; padding: 12px 16px; }
+      .flow-card { padding: 14px 16px; }
+      .issues-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <header class="page-header">
+    <h1>AS-IS 業務フロー</h1>
+    <p>PR案件マッチング ─ 現在の業務の流れ</p>
+  </header>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-dot op"></div>
+      運営
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot inf"></div>
+      インフルエンサー
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot cli"></div>
+      クライアント（企業）
+    </div>
+  </div>
+
+  <!-- Tools -->
+  <div class="tools-section">
+    <div class="tools-title">現在使用しているツール</div>
+    <div class="tools-grid">
+      <span class="tool-chip"><span class="tool-chip-dot"></span>Chatwork</span>
+      <span class="tool-chip"><span class="tool-chip-dot"></span>Discord</span>
+      <span class="tool-chip"><span class="tool-chip-dot"></span>LINE</span>
+      <span class="tool-chip"><span class="tool-chip-dot"></span>Googleフォーム</span>
+      <span class="tool-chip"><span class="tool-chip-dot"></span>スプレッドシート</span>
+      <span class="tool-chip"><span class="tool-chip-dot"></span>Googleドライブ</span>
+      <span class="tool-chip"><span class="tool-chip-dot"></span>Canva</span>
+      <span class="tool-chip"><span class="tool-chip-dot"></span>請求ツール</span>
+      <span class="tool-chip"><span class="tool-chip-dot"></span>メール</span>
+    </div>
+  </div>
+
+  <!-- ====== Phase 0 ====== -->
+  <div class="phase phase--0">
+    <div class="phase-header">
+      <div class="phase-number">0</div>
+      <div class="phase-title">インフルエンサーの登録</div>
+    </div>
+    <div class="flow-area">
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 1</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">登録フォームを用意</div>
+        <div class="card-desc">インフルエンサーの基本情報（名前・SNSアカウント・住所・口座情報等）を収集するGoogleフォームを用意</div>
+        <span class="card-tool">Googleフォーム</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 2</span>
+          <span class="card-actor actor-inf">インフルエンサー</span>
+        </div>
+        <div class="card-title">フォームに情報を入力</div>
+        <div class="card-desc">フォームの回答がスプレッドシートに自動連携され、インフルエンサーマスタとして蓄積</div>
+        <span class="card-tool">Googleフォーム</span>
+        <span class="card-tool">スプレッドシート</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="phase-connector">
+    <svg width="24" height="28" viewBox="0 0 24 28"><path d="M12 0 L12 20 M6 16 L12 22 L18 16" stroke="#ddd5cd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- ====== Phase 1 ====== -->
+  <div class="phase phase--1">
+    <div class="phase-header">
+      <div class="phase-number">1</div>
+      <div class="phase-title">案件の獲得</div>
+    </div>
+    <div class="flow-area">
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 3</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">営業活動でPR案件を獲得</div>
+        <div class="card-desc">自社の営業活動を通じて、企業からPR案件を受注する</div>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 4</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">案件情報をスプレッドシートに登録</div>
+        <div class="card-desc">商品内容・報酬・条件・スケジュール等の詳細をスプレッドシートに記録して管理</div>
+        <span class="card-tool">スプレッドシート</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 5</span>
+          <span class="card-actor actor-op">運営</span>
+          <span class="card-actor actor-cli">クライアント</span>
+        </div>
+        <div class="card-title">企業とやりとり</div>
+        <div class="card-desc">案件の詳細やスケジュールについて企業と連絡を取り合う</div>
+        <span class="card-tool">Chatwork</span>
+        <span class="card-tool">メール</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="phase-connector">
+    <svg width="24" height="28" viewBox="0 0 24 28"><path d="M12 0 L12 20 M6 16 L12 22 L18 16" stroke="#ddd5cd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- ====== Phase 2 ====== -->
+  <div class="phase phase--2">
+    <div class="phase-header">
+      <div class="phase-number">2</div>
+      <div class="phase-title">インフルエンサーの募集とマッチング</div>
+    </div>
+    <div class="flow-area">
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 6</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">Discordで案件を告知</div>
+        <div class="card-desc">Discordサーバーに案件情報を投稿し、インフルエンサーからの応募を受け付ける</div>
+        <span class="card-tool">Discord</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 7</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">運営が直接スカウト（指名）</div>
+        <div class="card-desc">スプレッドシートのインフルエンサーリストから適任者を選び、直接声をかける場合もあり</div>
+        <span class="card-tool">スプレッドシート</span>
+        <span class="card-tool">LINE</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 8</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">候補者リストを企業に提示</div>
+        <div class="card-desc">応募者やスカウトした候補者のリストをまとめて企業に共有</div>
+        <span class="card-tool">Chatwork</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 9</span>
+          <span class="card-actor actor-cli">クライアント</span>
+        </div>
+        <div class="card-title">企業が候補者を承認</div>
+        <div class="card-desc">企業がChatworkで候補者を確認・承認し、マッチング成立</div>
+        <span class="card-tool">Chatwork</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="phase-connector">
+    <svg width="24" height="28" viewBox="0 0 24 28"><path d="M12 0 L12 20 M6 16 L12 22 L18 16" stroke="#ddd5cd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- ====== Phase 3 ====== -->
+  <div class="phase phase--3">
+    <div class="phase-header">
+      <div class="phase-number">3</div>
+      <div class="phase-title">商品の発送と受け取り</div>
+    </div>
+    <div class="flow-area">
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 10</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">発送先の住所を回収</div>
+        <div class="card-desc">マッチング済みインフルエンサーの住所をGoogleフォームで回収</div>
+        <span class="card-tool">Googleフォーム</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 11</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">住所を企業に共有</div>
+        <div class="card-desc">回収した住所情報のスプレッドシートを企業に共有</div>
+        <span class="card-tool">スプレッドシート</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 12</span>
+          <span class="card-actor actor-cli">クライアント</span>
+        </div>
+        <div class="card-title">商品を発送</div>
+        <div class="card-desc">共有された住所に商品を発送する</div>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 13</span>
+          <span class="card-actor actor-inf">インフルエンサー</span>
+        </div>
+        <div class="card-title">受取を報告</div>
+        <div class="card-desc">商品を受け取ったことをLINE等で運営に報告</div>
+        <span class="card-tool">LINE</span>
+        <div class="card-note">連絡媒体はクライアントにより Chatwork / メールの場合もあり</div>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 14</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">受取完了を企業に報告</div>
+        <div class="card-desc">インフルエンサーからの報告を受けて、企業に受取完了を伝える</div>
+        <span class="card-tool">Chatwork</span>
+        <span class="card-tool">メール</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="phase-connector">
+    <svg width="24" height="28" viewBox="0 0 24 28"><path d="M12 0 L12 20 M6 16 L12 22 L18 16" stroke="#ddd5cd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- ====== Phase 4 ====== -->
+  <div class="phase phase--4">
+    <div class="phase-header">
+      <div class="phase-number">4</div>
+      <div class="phase-title">PR投稿の下書きチェックと実施</div>
+    </div>
+    <div class="flow-area">
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 15</span>
+          <span class="card-actor actor-inf">インフルエンサー</span>
+        </div>
+        <div class="card-title">下書きを提出</div>
+        <div class="card-desc">下書き原稿を指定のGoogleドライブフォルダに格納し、LINEで提出報告</div>
+        <span class="card-tool">Googleドライブ</span>
+        <span class="card-tool">LINE</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 16</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">運営が内容をチェック</div>
+        <div class="card-desc">Googleドライブ上で下書きを確認。修正が必要ならインフルエンサーにフィードバックして再提出を依頼</div>
+        <span class="card-tool">Googleドライブ</span>
+        <span class="card-tool">LINE</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 17</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">全員の下書きが揃うまで待機</div>
+        <div class="card-desc">1案件に複数人アサインの場合、全インフルエンサーの下書きが揃ってから次に進む</div>
+        <div class="card-note">複数人の進捗を手動で追跡する必要あり</div>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 18</span>
+          <span class="card-actor actor-op">運営</span>
+          <span class="card-actor actor-cli">クライアント</span>
+        </div>
+        <div class="card-title">企業に一括提出 → 最終審査</div>
+        <div class="card-desc">全員分をまとめて企業に提出。企業が最終審査を行う</div>
+        <span class="card-tool">Chatwork</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 19</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">修正対応（必要な場合）</div>
+        <div class="card-desc">企業から修正指示があれば、運営経由でインフルエンサーにフィードバック → 再提出</div>
+        <span class="card-tool">Chatwork</span>
+        <span class="card-tool">LINE</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 20</span>
+          <span class="card-actor actor-inf">インフルエンサー</span>
+        </div>
+        <div class="card-title">SNSに投稿</div>
+        <div class="card-desc">企業承認後、インフルエンサーがSNSにPR投稿を実施</div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="phase-connector">
+    <svg width="24" height="28" viewBox="0 0 24 28"><path d="M12 0 L12 20 M6 16 L12 22 L18 16" stroke="#ddd5cd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- ====== Phase 5 ====== -->
+  <div class="phase phase--5">
+    <div class="phase-header">
+      <div class="phase-number">5</div>
+      <div class="phase-title">インサイト回収と成果報告</div>
+    </div>
+    <div class="flow-area">
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 21</span>
+          <span class="card-actor actor-inf">インフルエンサー</span>
+        </div>
+        <div class="card-title">インサイトのスクショを提出</div>
+        <div class="card-desc">投稿から指定日数後、インサイト数値のスクリーンショットをGoogleドライブに格納し、LINEで完了報告</div>
+        <span class="card-tool">Googleドライブ</span>
+        <span class="card-tool">LINE</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 22</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">数値をスプレッドシートに手動転記</div>
+        <div class="card-desc">スクショからリーチ数・エンゲージメント等の数値を読み取り、手動でスプレッドシートに入力</div>
+        <span class="card-tool">スプレッドシート</span>
+        <div class="card-note">手作業のため、転記ミスのリスクあり</div>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 23</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">レポートを作成</div>
+        <div class="card-desc">スプレッドシートの数値をもとに、Canvaでビジュアルレポートを作成</div>
+        <span class="card-tool">Canva</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 24</span>
+          <span class="card-actor actor-op">運営</span>
+          <span class="card-actor actor-cli">クライアント</span>
+        </div>
+        <div class="card-title">レポートを企業に提出 → 最終検収</div>
+        <div class="card-desc">完成したレポートを企業に共有し、成果を確認して検収完了</div>
+        <span class="card-tool">Chatwork</span>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="phase-connector">
+    <svg width="24" height="28" viewBox="0 0 24 28"><path d="M12 0 L12 20 M6 16 L12 22 L18 16" stroke="#ddd5cd" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+
+  <!-- ====== Phase 6 ====== -->
+  <div class="phase phase--6">
+    <div class="phase-header">
+      <div class="phase-number">6</div>
+      <div class="phase-title">請求と支払い</div>
+    </div>
+    <div class="flow-area">
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 25</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">企業へ請求書を送付</div>
+        <div class="card-desc">請求ツールでPDF請求書を作成し、企業に送付</div>
+        <span class="card-tool">請求ツール</span>
+        <span class="card-tool">メール</span>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 26</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">入金を確認</div>
+        <div class="card-desc">企業からの銀行振込を手動で確認する</div>
+        <div class="card-note">入金消込も手動で実施</div>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 27</span>
+          <span class="card-actor actor-inf">インフルエンサー</span>
+        </div>
+        <div class="card-title">運営に請求書を送付</div>
+        <div class="card-desc">インフルエンサーが運営に対して報酬の請求書を送付</div>
+      </div>
+
+      <div class="flow-card">
+        <div class="card-top">
+          <span class="card-step">STEP 28</span>
+          <span class="card-actor actor-op">運営</span>
+        </div>
+        <div class="card-title">インフルエンサーへ報酬を振込</div>
+        <div class="card-desc">インフルエンサーの口座へ銀行振込で手動送金</div>
+        <div class="card-note">振込作業を1件ずつ手動で実施</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ====== Issues ====== -->
+  <div class="issues-section">
+    <div class="issues-title">現在の課題</div>
+    <div class="issues-grid">
+
+      <div class="issue-card">
+        <div class="issue-icon">&#x1F4C2;</div>
+        <div class="issue-label">情報の散在</div>
+        <div class="issue-desc">9つのツールに情報が分散。案件の全体像を把握するために複数ツールを横断する必要がある</div>
+      </div>
+
+      <div class="issue-card">
+        <div class="issue-icon">&#x1F504;</div>
+        <div class="issue-label">ステータス管理の煩雑さ</div>
+        <div class="issue-desc">報告がLINE・Chatwork・メールで飛び交い、転記漏れ・確認漏れのリスクが高い</div>
+      </div>
+
+      <div class="issue-card">
+        <div class="issue-icon">&#x270D;&#xFE0F;</div>
+        <div class="issue-label">手作業が多い</div>
+        <div class="issue-desc">インサイト転記、レポート作成、請求書作成、入金確認、振込作業など手動工程が多い</div>
+      </div>
+
+      <div class="issue-card">
+        <div class="issue-icon">&#x1F4AC;</div>
+        <div class="issue-label">コミュニケーションの分散</div>
+        <div class="issue-desc">LINEオープンチャットのやりとりが分散し、案件単位での会話の追跡が困難</div>
+      </div>
+
+      <div class="issue-card">
+        <div class="issue-icon">&#x1F4C8;</div>
+        <div class="issue-label">スケーラビリティの限界</div>
+        <div class="issue-desc">案件数やインフルエンサー数が増えた場合、手動運用では対応が追いつかない</div>
+      </div>
+
+      <div class="issue-card">
+        <div class="issue-icon">&#x1F512;</div>
+        <div class="issue-label">セキュリティリスク</div>
+        <div class="issue-desc">住所・口座情報がスプレッドシート上で管理されており、アクセス制御が脆弱</div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
